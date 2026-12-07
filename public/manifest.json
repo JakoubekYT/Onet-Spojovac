@@ -1,0 +1,34 @@
+{
+  "id": "/",
+  "name": "Onet Páry — Spojovačka",
+  "short_name": "Onet Páry",
+  "description": "Mobile-first logická hra Onet Connect (Shisen-Sho) s 3 tematickými módy, gravitací a komby.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#18222f",
+  "theme_color": "#18222f",
+  "categories": ["games", "puzzle"],
+  "lang": "cs",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

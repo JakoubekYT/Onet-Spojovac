@@ -1,0 +1,6 @@
+{
+  "name": "Onet Páry — Spojovačka",
+  "description": "Mobile-first logická hra Onet Connect (Shisen-Sho) s 3 tematickými módy (Zvířátka, Mimoni, Capybary), 8 režimy gravitace, komby a offline PWA podporou.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

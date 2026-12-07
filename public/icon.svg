@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E3A5F" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="tileA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB" />
+      <stop offset="100%" stop-color="#FDE68A" />
+    </linearGradient>
+    <linearGradient id="tileB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7ED" />
+      <stop offset="100%" stop-color="#FED7AA" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <!-- Connection neon arc -->
+  <path d="M 164 172 L 164 112 L 348 112 L 348 340" fill="none" stroke="#38BDF8" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 164 172 L 164 112 L 348 112 L 348 340" fill="none" stroke="#E0F2FE" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Tile 1 (Top Left) -->
+  <rect x="84" y="168" width="160" height="176" rx="28" fill="#D97706" />
+  <rect x="84" y="156" width="160" height="176" rx="28" fill="url(#tileA)" stroke="#F59E0B" stroke-width="8" />
+  <!-- Cute Capybara icon on Tile 1 -->
+  <ellipse cx="164" cy="252" rx="46" ry="38" fill="#A16207" />
+  <circle cx="134" cy="222" r="13" fill="#854D0E" />
+  <circle cx="194" cy="222" r="13" fill="#854D0E" />
+  <ellipse cx="164" cy="264" rx="26" ry="18" fill="#CA8A04" />
+  <circle cx="148" cy="244" r="5" fill="#1C1917" />
+  <circle cx="180" cy="244" r="5" fill="#1C1917" />
+  <circle cx="164" cy="204" r="18" fill="#F97316" />
+  <path d="M 164 186 Q 174 176 180 184" stroke="#16A34A" stroke-width="6" fill="none" stroke-linecap="round" />
+  <!-- Tile 2 (Bottom Right) -->
+  <rect x="268" y="232" width="160" height="176" rx="28" fill="#EA580C" />
+  <rect x="268" y="220" width="160" height="176" rx="28" fill="url(#tileB)" stroke="#FB923C" stroke-width="8" />
+  <ellipse cx="348" cy="316" rx="46" ry="38" fill="#A16207" />
+  <circle cx="318" cy="286" r="13" fill="#854D0E" />
+  <circle cx="378" cy="286" r="13" fill="#854D0E" />
+  <ellipse cx="348" cy="328" rx="26" ry="18" fill="#CA8A04" />
+  <circle cx="332" cy="308" r="5" fill="#1C1917" />
+  <circle cx="364" cy="308" r="5" fill="#1C1917" />
+  <circle cx="348" cy="268" r="18" fill="#F97316" />
+  <path d="M 348 250 Q 358 240 364 248" stroke="#16A34A" stroke-width="6" fill="none" stroke-linecap="round" />
+</svg>
