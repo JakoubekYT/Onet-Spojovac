@@ -47,7 +47,7 @@ test('all 100 campaign levels have valid even shaped boards and immediate playab
     }
   }
 
-  assert.ok(shapesSeen.size >= 8, 'Campaign should showcase at least 8 distinct board shapes');
+  assert.equal(shapesSeen.size, 18, 'Campaign should showcase all 18 distinct board shapes');
   assert.equal(gravitiesSeen.size, 8, 'Campaign should cover all 8 gravity modes');
 });
 

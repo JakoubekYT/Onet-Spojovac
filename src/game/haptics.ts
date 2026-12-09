@@ -1,8 +1,11 @@
 /**
- * Safe haptic feedback wrapper using the Vibration API.
+ * Safe haptic feedback wrapper using the Vibration API with user toggle support.
  * Gracefully no-ops on iOS Safari and desktop browsers without throwing.
  */
+let hapticsEnabled = true;
+
 function triggerVibrate(pattern: number | number[]): void {
+  if (!hapticsEnabled) return;
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(pattern);
@@ -13,9 +16,13 @@ function triggerVibrate(pattern: number | number[]): void {
 }
 
 export const haptics = {
-  tap: () => triggerVibrate(15),
-  match: () => triggerVibrate([20, 30, 20]),
-  error: () => triggerVibrate(50),
-  shuffle: () => triggerVibrate([15, 25, 15]),
-  win: () => triggerVibrate([30, 40, 30, 40, 80]),
+  setEnabled: (enabled: boolean) => {
+    hapticsEnabled = enabled;
+  },
+  isEnabled: () => hapticsEnabled,
+  tap: () => triggerVibrate(14),
+  match: () => triggerVibrate([18, 26, 18]),
+  error: () => triggerVibrate(48),
+  shuffle: () => triggerVibrate([14, 22, 14]),
+  win: () => triggerVibrate([28, 36, 28, 36, 75]),
 };

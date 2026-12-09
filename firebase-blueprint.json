@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Cloud-synced Onet Páry game progress and user preferences for an authenticated Google player (contains no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "All-time highest score achieved by the player."
+        },
+        "highestLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level (1 to 100)."
+        },
+        "levelStars": {
+          "type": "object",
+          "description": "Map of level number string ('1'..'100') to earned stars (1..3)."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Current coin balance."
+        },
+        "claimedChests": {
+          "type": "integer",
+          "description": "Number of star reward chests claimed."
+        },
+        "hintsLeft": {
+          "type": "integer",
+          "description": "Available Hint booster charges (0..99)."
+        },
+        "shufflesLeft": {
+          "type": "integer",
+          "description": "Available Shuffle booster charges (0..99)."
+        },
+        "freezesLeft": {
+          "type": "integer",
+          "description": "Available Time Freeze booster charges (0..99)."
+        },
+        "totalMatches": {
+          "type": "integer",
+          "description": "Cumulative matched pairs across all games."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Consecutive daily login streak count."
+        },
+        "lastPlayedDay": {
+          "type": "string",
+          "description": "Last played local date (YYYY-MM-DD) or empty string.",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "lastDailyClaimDay": {
+          "type": "string",
+          "description": "Last daily reward claim date (YYYY-MM-DD) or empty string.",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "theme": {
+          "type": "string",
+          "description": "Selected tile theme ID.",
+          "enum": ["animals", "minions", "capybara"],
+          "maxLength": 16
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Whether audio is muted."
+        },
+        "sfxVolume": {
+          "type": "number",
+          "description": "Master SFX volume between 0 and 1."
+        },
+        "hapticsEnabled": {
+          "type": "boolean",
+          "description": "Whether haptic vibration feedback is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud save document was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud save document was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "bestScore",
+        "highestLevel",
+        "levelStars",
+        "coins",
+        "claimedChests",
+        "hintsLeft",
+        "shufflesLeft",
+        "freezesLeft",
+        "totalMatches",
+        "dailyStreak",
+        "lastPlayedDay",
+        "lastDailyClaimDay",
+        "theme",
+        "muted",
+        "sfxVolume",
+        "hapticsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "Per-user cloud progress document strictly readable and writable only by the authenticated owner."
+    }
+  }
+}

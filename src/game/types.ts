@@ -12,15 +12,23 @@ export type GravityMode =
 
 export type BoardShape =
   | 'FULL'
-  | 'DIAMOND'
-  | 'FRAME'
-  | 'HOURGLASS'
-  | 'PILLARS'
-  | 'CROSS'
   | 'HEART'
-  | 'GATE'
-  | 'WINGS'
-  | 'STAIRS';
+  | 'DIAMOND'
+  | 'HOURGLASS'
+  | 'ISLANDS'
+  | 'CROSS'
+  | 'FRAME'
+  | 'CHECKER'
+  | 'BUTTERFLY'
+  | 'TOWERS'
+  | 'BRIDGE'
+  | 'CROWN'
+  | 'SPIRAL_S'
+  | 'PYRAMID'
+  | 'BOWTIE'
+  | 'CASTLE'
+  | 'STAIRS'
+  | 'RINGS';
 
 export type GameStatus = 'title' | 'playing' | 'paused' | 'level_clear' | 'game_over';
 
@@ -78,4 +86,13 @@ export interface ChestReward {
   coins: number;
   hints: number;
   shuffles: number;
+  freezes: number;
+}
+
+export interface DailyReward {
+  day: number;
+  coins: number;
+  hints: number;
+  shuffles: number;
+  freezes: number;
 }

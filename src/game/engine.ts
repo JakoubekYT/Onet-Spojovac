@@ -40,34 +40,49 @@ export const GRAVITY_META: Record<GravityMode, { label: string; short: string }>
 
 export const SHAPE_META: Record<BoardShape, { label: string }> = {
   FULL: { label: 'Klasická deska' },
-  DIAMOND: { label: 'Diamant' },
-  FRAME: { label: 'Okno' },
-  HOURGLASS: { label: 'Přesýpací hodiny' },
-  PILLARS: { label: 'Dva sloupy' },
-  CROSS: { label: 'Kříž' },
   HEART: { label: 'Srdce' },
-  GATE: { label: 'Brána' },
-  WINGS: { label: 'Křídla' },
-  STAIRS: { label: 'Schody' },
+  DIAMOND: { label: 'Diamant' },
+  HOURGLASS: { label: 'Přesýpací hodiny' },
+  ISLANDS: { label: 'Dva ostrovy' },
+  CROSS: { label: 'Kříž' },
+  FRAME: { label: 'Dutý rám' },
+  CHECKER: { label: 'Kapsy' },
+  BUTTERFLY: { label: 'Motýlí křídla' },
+  TOWERS: { label: 'Tři věže' },
+  BRIDGE: { label: 'Most' },
+  CROWN: { label: 'Koruna' },
+  SPIRAL_S: { label: 'Esíčko' },
+  PYRAMID: { label: 'Pyramida' },
+  BOWTIE: { label: 'Motýlek' },
+  CASTLE: { label: 'Hradní cimbuří' },
+  STAIRS: { label: 'Terasy' },
+  RINGS: { label: 'Dvě okna' },
 };
 
 const SHAPE_ROTATION: readonly BoardShape[] = [
   'FULL',
-  'FULL',
-  'DIAMOND',
-  'FRAME',
-  'HOURGLASS',
-  'PILLARS',
-  'CROSS',
   'HEART',
-  'GATE',
-  'WINGS',
+  'DIAMOND',
+  'HOURGLASS',
+  'ISLANDS',
+  'CROSS',
+  'FRAME',
+  'BUTTERFLY',
+  'CROWN',
+  'CASTLE',
+  'BRIDGE',
+  'PYRAMID',
+  'RINGS',
+  'SPIRAL_S',
+  'TOWERS',
+  'BOWTIE',
+  'CHECKER',
   'STAIRS',
 ];
 
 /**
  * Generates deterministic playable coordinate list for a given (rows, cols, shape).
- * Guarantees an EVEN number of active playable cells >= 16.
+ * Guarantees an EVEN number of active playable cells >= 16 with crisp visual silhouettes.
  */
 export function getShapePlayableCoords(rows: number, cols: number, shape: BoardShape): Point[] {
   const coords: Point[] = [];
@@ -77,54 +92,138 @@ export function getShapePlayableCoords(rows: number, cols: number, shape: BoardS
   for (let r = 1; r <= rows; r++) {
     for (let c = 1; c <= cols; c++) {
       let include = true;
-      const nr = (r - midR) / (rows / 2); // -1..1
-      const nc = (c - midC) / (cols / 2); // -1..1
+      const nr = (r - midR) / (rows / 2); // roughly -1..1
+      const nc = (c - midC) / (cols / 2); // roughly -1..1
 
       switch (shape) {
         case 'FULL':
           include = true;
           break;
-        case 'DIAMOND':
-          // Cut the 4 outer corners cleanly
-          include = Math.abs(nr) + Math.abs(nc) <= 1.48;
-          break;
-        case 'FRAME':
-          // Hollow center window
-          include = !(Math.abs(nr) < 0.36 && Math.abs(nc) < 0.42);
-          break;
-        case 'HOURGLASS':
-          // Pinched waist on left & right middle
-          include = !(Math.abs(nr) < 0.35 && Math.abs(nc) > 0.58);
-          break;
-        case 'PILLARS':
-          // Vertical open corridor down the middle
-          include = Math.abs(nc) > 0.16;
-          break;
-        case 'CROSS':
-          // Open 4 corner cutouts forming a thick plus
-          include = !(Math.abs(nr) > 0.55 && Math.abs(nc) > 0.55);
-          break;
         case 'HEART': {
-          // Cut bottom corners + top-center dip
-          const bottomCut = r >= rows - 1 && (c === 1 || c === cols);
-          const bottomTipCut = r === rows && (c === 2 || c === cols - 1);
-          const topDip = r === 1 && Math.abs(nc) < 0.25;
+          // Iconic heart: notched top-middle + tapered V bottom
           const topCorners = r === 1 && (c === 1 || c === cols);
-          include = !(bottomCut || bottomTipCut || topDip || topCorners);
+          const topDip = r === 1 && Math.abs(nc) < 0.34;
+          const bottomRow1 = r === rows - 2 && (c === 1 || c === cols);
+          const bottomRow2 = r === rows - 1 && (c <= 2 || c >= cols - 1);
+          const bottomTip = r === rows && Math.abs(nc) > 0.36;
+          include = !(topCorners || topDip || bottomRow1 || bottomRow2 || bottomTip);
           break;
         }
-        case 'GATE':
-          // Open archway at the bottom center
-          include = !(r >= rows - 2 && Math.abs(nc) < 0.42);
+        case 'DIAMOND':
+          // Crisp diamond cutting outer 4 corners cleanly
+          include = Math.abs(nr) + Math.abs(nc) <= 1.38;
           break;
-        case 'WINGS':
-          // Diagonal notch at top-middle & bottom-middle
-          include = !((r === 1 || r === rows) && Math.abs(nc) < 0.45);
+        case 'HOURGLASS':
+          // Narrow pinched waist on left & right middle rows
+          include = !(Math.abs(nr) < 0.42 && Math.abs(nc) > 0.48);
           break;
-        case 'STAIRS':
-          // Symmetric terraced corners
-          include = !((r <= 2 && c >= cols - 1) || (r >= rows - 1 && c <= 2));
+        case 'ISLANDS': {
+          // Two separated upper & lower islands with a horizontal river channel in middle
+          const isRiver = Math.abs(r - midR) < 0.75;
+          const outerNotch = (r === 1 || r === rows) && (c === 1 || c === cols);
+          include = !isRiver && !outerNotch;
           break;
+        }
+        case 'CROSS':
+          // Bold plus/cross with 2x2 corner cutouts
+          include = !(
+            (r <= 2 || r >= rows - 1) &&
+            (c <= 1 || c >= cols)
+          ) && !(Math.abs(nr) > 0.5 && Math.abs(nc) > 0.45);
+          break;
+        case 'FRAME':
+          // Dramatic hollow window in the center of the board
+          include = !(Math.abs(nr) < 0.48 && Math.abs(nc) < 0.52);
+          break;
+        case 'CHECKER':
+          // Perforated courtyard pockets inside the board
+          include = !(
+            r >= 2 &&
+            r <= rows - 1 &&
+            c >= 2 &&
+            c <= cols - 1 &&
+            (r + c) % 2 === 0 &&
+            Math.abs(nr) < 0.65
+          );
+          break;
+        case 'BUTTERFLY': {
+          // Wide scalloped butterfly wings with top/bottom center dips and pinched center
+          const centerDip = (r === 1 || r === rows) && Math.abs(nc) < 0.45;
+          const waistCut = Math.abs(nr) < 0.2 && Math.abs(nc) > 0.68;
+          const innerEye = (r === 3 || r === rows - 2) && Math.abs(nc) < 0.26;
+          include = !(centerDip || waistCut || innerEye);
+          break;
+        }
+        case 'TOWERS': {
+          // Vertical columns/towers separated by clear corridors
+          if (cols === 6) {
+            include = c !== 3 && c !== 4 ? true : r === 1 || r === rows;
+          } else if (cols === 7) {
+            include = c !== 3 && c !== 5;
+          } else {
+            include = c !== 3 && c !== 6;
+          }
+          break;
+        }
+        case 'BRIDGE': {
+          // Two sturdy side piers joined by a sleek upper & lower bridge deck
+          const openArch = r >= 3 && r <= rows - 2 && c >= 2 && c <= cols - 1 && Math.abs(nr) > 0.18;
+          include = !openArch;
+          break;
+        }
+        case 'CROWN': {
+          // Three-peak royal crown silhouette!
+          const topGaps = r <= 2 && (Math.abs(nc) > 0.22 && Math.abs(nc) < 0.68);
+          const bottomTrim = r === rows && (c === 1 || c === cols);
+          include = !topGaps && !bottomTrim;
+          break;
+        }
+        case 'SPIRAL_S': {
+          // Winding S-curve corridor carved from alternating left & right sides
+          const upperCorridor = r === Math.round(rows * 0.35) && c <= cols - 2;
+          const lowerCorridor = r === Math.round(rows * 0.68) && c >= 3;
+          include = !upperCorridor && !lowerCorridor;
+          break;
+        }
+        case 'PYRAMID': {
+          // Stepped temple pyramid wider at bottom, peaked at top
+          const cutTop1 = r === 1 && Math.abs(nc) > 0.36;
+          const cutTop2 = r === 2 && (c === 1 || c === cols);
+          const cutTop3 = r === 3 && (c === 1 || c === cols) && cols >= 7;
+          const innerDoor = r >= rows - 1 && Math.abs(nc) < 0.32;
+          include = !(cutTop1 || cutTop2 || cutTop3 || innerDoor);
+          break;
+        }
+        case 'BOWTIE': {
+          // Wide top & bottom flanks with deep triangular side notches
+          const sideNotch1 = Math.abs(nr) < 0.48 && (c === 1 || c === cols);
+          const sideNotch2 = Math.abs(nr) < 0.22 && (c === 2 || c === cols - 1);
+          include = !(sideNotch1 || sideNotch2);
+          break;
+        }
+        case 'CASTLE': {
+          // Symmetric crenellated castle battlements on top + open courtyard gate at bottom
+          const battlementGap =
+            r === 1 && (c === 2 || c === cols - 1 || (cols >= 8 && (c === 4 || c === 5)));
+          const gateArch = r >= rows - 2 && Math.abs(nc) < 0.38;
+          const innerWindow = r === 4 && Math.abs(nc) < 0.38;
+          include = !(battlementGap || gateArch || innerWindow);
+          break;
+        }
+        case 'STAIRS': {
+          // Dramatic diagonal stepped staircase
+          const topRightCut = (r <= 2 && c >= cols - 1) || (r === 1 && c >= cols - 2);
+          const bottomLeftCut = (r >= rows - 1 && c <= 2) || (r === rows && c <= 3);
+          include = !(topRightCut || bottomLeftCut);
+          break;
+        }
+        case 'RINGS': {
+          // Twin stacked courtyard windows (figure-8 rings)
+          const topHole = r >= 2 && r <= Math.floor(rows / 2) - 1 && c >= 2 && c <= cols - 1 && Math.abs(nc) < 0.48;
+          const botHole = r >= Math.floor(rows / 2) + 2 && r <= rows - 1 && c >= 2 && c <= cols - 1 && Math.abs(nc) < 0.48;
+          include = !(topHole || botHole);
+          break;
+        }
       }
 
       if (include) {
@@ -135,8 +234,17 @@ export function getShapePlayableCoords(rows: number, cols: number, shape: BoardS
 
   // Ensure an EVEN number of cells so every tile can always form pairs
   if (coords.length % 2 !== 0) {
-    // Drop the last cell closest to the center or border to keep symmetry clean
-    coords.pop();
+    // Drop the cell closest to the exact center so outer symmetry stays crisp
+    let bestIdx = coords.length - 1;
+    let bestDist = Infinity;
+    for (let i = 0; i < coords.length; i++) {
+      const dist = Math.abs(coords[i].r - midR) + Math.abs(coords[i].c - midC);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    coords.splice(bestIdx, 1);
   }
 
   return coords;
@@ -144,7 +252,7 @@ export function getShapePlayableCoords(rows: number, cols: number, shape: BoardS
 
 /**
  * Returns level configuration for all 100 campaign levels.
- * Scales grid size, board shape, tile variety (up to 24), gravity mode, and time budget.
+ * Scales grid size, 18 varied board shapes, tile variety (up to 24), gravity mode, and time budget.
  */
 export function getLevelConfig(level: number): LevelConfig {
   const safeLevel = Math.max(1, Math.min(TOTAL_LEVELS, Math.floor(level)));
@@ -167,17 +275,18 @@ export function getLevelConfig(level: number): LevelConfig {
     rows = 10;
   }
 
-  // Shape assignment: Lvl 1-2 classic full, then rich rotating shapes every level
-  let shape: BoardShape = 'FULL';
-  if (safeLevel === 1 || safeLevel === 2) {
+  // Shape assignment: Level 1 classic intro, then immediately diverse iconic shapes every level!
+  let shape: BoardShape;
+  if (safeLevel === 1) {
     shape = 'FULL';
   } else if (isMilestone) {
-    shape = safeLevel % 20 === 0 ? 'HEART' : 'DIAMOND';
+    const milestoneShapes: BoardShape[] = ['CASTLE', 'HEART', 'CROWN', 'BUTTERFLY', 'RINGS'];
+    shape = milestoneShapes[(safeLevel / 10 - 1) % milestoneShapes.length];
   } else {
     shape = SHAPE_ROTATION[(safeLevel - 1) % SHAPE_ROTATION.length];
   }
 
-  // Gravity mode: Lvl 1 static, then full 8-mode cycle with extra variety at higher tiers
+  // Gravity mode: Lvl 1 static, then full 8-mode cycle across all levels
   const gravity = GRAVITY_CYCLE[(safeLevel - 1) % GRAVITY_CYCLE.length];
   const gravityMeta = GRAVITY_META[gravity];
   const shapeMeta = SHAPE_META[shape];
@@ -241,8 +350,31 @@ export function getChestReward(chestNumber: number): ChestReward {
     coins: 100 + Math.min(200, chestNumber * 25),
     hints: 2,
     shuffles: 2,
+    freezes: 1,
   };
 }
+
+export interface WorldChapter {
+  id: number;
+  title: string;
+  emoji: string;
+  startLevel: number;
+  endLevel: number;
+  accent: string;
+}
+
+export const WORLD_CHAPTERS: readonly WorldChapter[] = [
+  { id: 1, title: 'Sluneční louka', emoji: '🌟', startLevel: 1, endLevel: 10, accent: '#38BDF8' },
+  { id: 2, title: 'Srdcový háj', emoji: '❤️', startLevel: 11, endLevel: 20, accent: '#FB7185' },
+  { id: 3, title: 'Motýlí údolí', emoji: '🦋', startLevel: 21, endLevel: 30, accent: '#C084FC' },
+  { id: 4, title: 'Křišťálové ostrovy', emoji: '🏝️', startLevel: 31, endLevel: 40, accent: '#2DD4BF' },
+  { id: 5, title: 'Královský hrad', emoji: '🏰', startLevel: 41, endLevel: 50, accent: '#FBBF24' },
+  { id: 6, title: 'Písky času', emoji: '⏳', startLevel: 51, endLevel: 60, accent: '#FB923C' },
+  { id: 7, title: 'Diamantová brána', emoji: '💎', startLevel: 61, endLevel: 70, accent: '#60A5FA' },
+  { id: 8, title: 'Blesková věž', emoji: '⚡', startLevel: 71, endLevel: 80, accent: '#FACC15' },
+  { id: 9, title: 'Hvězdná expedice', emoji: '🚀', startLevel: 81, endLevel: 90, accent: '#A78BFA' },
+  { id: 10, title: 'Legendární finále', emoji: '👑', startLevel: 91, endLevel: 100, accent: '#F472B6' },
+] as const;
 
 export function createEmptyPaddedGrid(rows: number, cols: number): Grid {
   return Array.from({ length: rows + 2 }, () => Array<TileCell | null>(cols + 2).fill(null));

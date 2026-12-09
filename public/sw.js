@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-pary-v1';
+const CACHE_NAME = 'onet-pary-v6';
 const CORE_ASSETS = [
   '/',
   '/index.html',

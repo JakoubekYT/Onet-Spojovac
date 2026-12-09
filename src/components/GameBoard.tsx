@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { THEMES } from '../game/themes';
 import type { Grid, Point, ThemeId } from '../game/types';
 import { TileArtwork } from './art/TileArtwork';
+import { EmojiIcon } from './EmojiIcon';
 import { ParticleCanvas, type ParticleCanvasHandle } from './ParticleCanvas';
 
 export interface ActiveConnection {
@@ -20,16 +21,28 @@ export interface FloatingScore {
   combo: number;
 }
 
+export interface ComboBanner {
+  id: number;
+  text: string;
+  combo: number;
+}
+
 interface GameBoardProps {
   grid: Grid;
   rows: number;
   cols: number;
   theme: ThemeId;
+  combo?: number;
+  frozen?: boolean;
+  shakeKey?: number;
+  dealKey?: number;
+  remainingPairs?: number;
   selected: Point | null;
   hintPair: [Point, Point] | null;
   errorPair: [Point, Point] | null;
   connection: ActiveConnection | null;
   floatingScores: FloatingScore[];
+  comboBanner?: ComboBanner | null;
   obscured: boolean;
   onTileTap: (point: Point) => void;
   particleRef: React.RefObject<ParticleCanvasHandle | null>;
@@ -37,21 +50,29 @@ interface GameBoardProps {
 }
 
 /**
- * Original Onet Connect styled responsive portrait board:
- * - Deep high-contrast midnight-navy well with subtle recessed slots for cleared spaces
- * - Luminous glossy warm-ivory 3D mahjong tiles so saturated sprites pop with crystal clarity
- * - Bright electric connector beam with comic starburst spark rays at both endpoints
+ * AAA Onet Connect responsive portrait board:
+ * - Deep high-contrast midnight well with recessed slots for cleared spaces
+ * - Luminous glossy warm-ivory 3D mahjong tiles with staggered deal-in cascade
+ * - Combo Fever golden aura + micro screen-shake on 3x+ streaks
+ * - Time Freeze crystalline ice rim when frozen
+ * - Multi-layered electric lightning connector with sparkling corner nodes & starburst sparks
  */
 export const GameBoard: React.FC<GameBoardProps> = ({
   grid,
   rows,
   cols,
   theme,
+  combo = 0,
+  frozen = false,
+  shakeKey = 0,
+  dealKey = 0,
+  remainingPairs,
   selected,
   hintPair,
   errorPair,
   connection,
   floatingScores,
+  comboBanner = null,
   obscured,
   onTileTap,
   particleRef,
@@ -59,6 +80,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 340, height: 480 });
+  const [shaking, setShaking] = useState(false);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -75,13 +97,21 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (shakeKey <= 0) return;
+    setShaking(true);
+    const id = window.setTimeout(() => setShaking(false), 250);
+    return () => window.clearTimeout(id);
+  }, [shakeKey]);
+
   const themeConfig = THEMES[theme];
   const lane = 12;
   const gap = cols >= 8 ? 3 : 4;
 
   const { cellW, cellH, boardW, boardH } = useMemo(() => {
-    const availW = Math.max(120, size.width - lane * 2);
-    const availH = Math.max(160, size.height - lane * 2);
+    // Reserve 22px height cleanly for the subtle remaining-pairs ribbon below the board
+    const availW = Math.max(120, size.width - lane * 2 - 4);
+    const availH = Math.max(160, size.height - lane * 2 - 24);
     const maxW = (availW - gap * (cols - 1)) / cols;
     const maxH = (availH - gap * (rows - 1)) / rows;
     const targetW = Math.min(maxW, maxH * 0.94);
@@ -146,21 +176,33 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     ((connection.a.r === r && connection.a.c === c) ||
       (connection.b.r === r && connection.b.c === c));
 
+  const feverActive = combo >= 3;
+
   return (
     <div
       ref={wrapperRef}
-      className="relative flex flex-1 w-full min-h-0 items-center justify-center px-1.5 py-1"
+      className="relative z-10 flex flex-1 w-full min-h-0 flex-col items-center justify-center gap-1.5 px-1.5 py-1"
     >
       <div
         ref={boardSurfaceRef}
         data-testid="game-board"
-        className="relative rounded-2xl transition-colors duration-200"
+        className={`relative rounded-2xl transition-[border-color,box-shadow] duration-200 ${
+          shaking ? 'animate-board-shake' : ''
+        }`}
         style={{
           width: boardW,
           height: boardH,
           backgroundColor: themeConfig.boardBg,
-          border: `1.5px solid ${themeConfig.boardBorder}`,
-          boxShadow: 'inset 0 3px 18px rgba(0, 0, 0, 0.55), 0 8px 26px rgba(0,0,0,0.35)',
+          border: frozen
+            ? '2px solid rgba(125, 211, 252, 0.92)'
+            : feverActive
+              ? '2px solid rgba(255, 224, 27, 0.85)'
+              : `1.5px solid ${themeConfig.boardBorder}`,
+          boxShadow: frozen
+            ? 'inset 0 3px 22px rgba(14, 165, 233, 0.45), 0 0 28px rgba(56, 189, 248, 0.48), 0 10px 28px rgba(0,0,0,0.45)'
+            : feverActive
+              ? 'inset 0 3px 20px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 214, 10, 0.44), 0 10px 28px rgba(0,0,0,0.45)'
+              : 'inset 0 3px 18px rgba(0, 0, 0, 0.55), 0 8px 26px rgba(0,0,0,0.35)',
         }}
       >
         {/* Playable Tile Grid */}
@@ -183,11 +225,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 return (
                   <div
                     key={`empty-${r}-${c}`}
-                    className="rounded-xl"
+                    className="rounded-[11px]"
                     style={{
                       width: cellW,
                       height: cellH,
                       backgroundColor: themeConfig.boardSlotBg,
+                      boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.35)',
                     }}
                   />
                 );
@@ -198,10 +241,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               const hinted = isHinted(r, c);
               const errored = isError(r, c);
               const popping = isDisappearing(r, c);
+              const dealDelayMs = Math.min(220, (rIdx + cIdx) * 16);
 
               return (
                 <button
-                  key={cell.uid}
+                  key={`${dealKey}-${cell.uid}`}
                   type="button"
                   data-tile={`${r}-${c}`}
                   data-tile-type={cell.type}
@@ -227,14 +271,16 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                       : errored
                         ? 'animate-tile-shake'
                         : active
-                          ? 'z-20 scale-[1.07]'
+                          ? 'z-20 scale-[1.09] -translate-y-0.5'
                           : hinted
                             ? 'z-10 animate-tile-hint'
-                            : 'hover:brightness-105 active:scale-95'
+                            : 'animate-tile-deal hover:brightness-105 active:scale-95'
                   }`}
                   style={{
                     width: cellW,
                     height: cellH,
+                    animationDelay:
+                      !popping && !errored && !active && !hinted ? `${dealDelayMs}ms` : undefined,
                     background: obscured
                       ? 'linear-gradient(180deg, #334155 0%, #1E293B 100%)'
                       : active
@@ -250,12 +296,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                             ? '1.5px solid #475569'
                             : '1.5px solid #2A2E45',
                     boxShadow: active
-                      ? '0 0 0 3px rgba(255, 224, 27, 0.55), 0 0 18px rgba(255, 214, 10, 0.68), 0 4px 0 #C48A00'
+                      ? '0 0 0 3px rgba(255, 224, 27, 0.6), 0 0 22px rgba(255, 214, 10, 0.78), 0 5px 0 #C48A00'
                       : errored
                         ? '0 0 0 3px rgba(255, 42, 68, 0.65), 0 3px 0 #991B1B'
                         : obscured
                           ? '0 3px 0 #0F172A'
-                          : 'inset 0 2px 0 rgba(255,255,255,0.95), 0 3.5px 0 #D6BC88, 0 5px 8px rgba(0, 0, 0, 0.44)',
+                          : 'inset 0 2px 0 rgba(255,255,255,0.96), 0 3.5px 0 #D6BC88, 0 5px 8px rgba(0, 0, 0, 0.44)',
                   }}
                 >
                   {obscured ? (
@@ -272,7 +318,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           })}
         </div>
 
-        {/* Original Onet Connect Starburst Electric Connector Line Overlay */}
+        {/* Electric Neon Plasma Connector Line + Corner Spark Nodes + Endpoint Starbursts */}
         {connection && connectorPolyline && (
           <svg
             key={connection.id}
@@ -282,35 +328,50 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             className="animate-connector pointer-events-none absolute inset-0 z-30"
             aria-hidden="true"
           >
-            {/* Outer warm glow */}
+            {/* Wide glowing plasma aura */}
             <polyline
               points={connectorPolyline}
               fill="none"
               stroke={themeConfig.beamOuter}
-              strokeWidth="10"
+              strokeWidth="12"
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity="0.55"
+              opacity="0.48"
             />
             {/* Crisp colored rail */}
             <polyline
               points={connectorPolyline}
               fill="none"
               stroke={themeConfig.beamOuter}
-              strokeWidth="5.5"
+              strokeWidth="6"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            {/* Electric white core */}
+            {/* Pure white electric core */}
             <polyline
               points={connectorPolyline}
               fill="none"
               stroke={themeConfig.beamCore}
-              strokeWidth="2.8"
+              strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            {/* Radiating comic starburst sparks at both matched tile endpoints (just like original!) */}
+            {/* Glowing energy nodes at intermediate corner bends */}
+            {connection.path.slice(1, -1).map((corner, cIdx) => {
+              const { x, y } = coordToPx(corner);
+              return (
+                <circle
+                  key={`corner-${cIdx}`}
+                  cx={x}
+                  cy={y}
+                  r="5.5"
+                  fill="#FFFFFF"
+                  stroke={themeConfig.beamOuter}
+                  strokeWidth="2.5"
+                />
+              );
+            })}
+            {/* Radiating comic starburst sparks at both matched tile endpoints */}
             {[connection.path[0], connection.path[connection.path.length - 1]].map((pt, endIdx) => {
               const { x, y } = coordToPx(pt);
               const angles = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -319,7 +380,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <circle
                     cx={x}
                     cy={y}
-                    r="8"
+                    r="8.5"
                     fill="#FFFFFF"
                     stroke={themeConfig.beamOuter}
                     strokeWidth="3"
@@ -327,7 +388,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   {angles.map((deg) => {
                     const rad = (deg * Math.PI) / 180;
                     const r1 = 11;
-                    const r2 = deg % 90 === 0 ? 20 : 17;
+                    const r2 = deg % 90 === 0 ? 21 : 17;
                     return (
                       <line
                         key={deg}
@@ -350,6 +411,20 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         {/* Pooled Multi-FX Particle Canvas */}
         <ParticleCanvas ref={particleRef} />
 
+        {/* Celebratory Combo Fever Callout Banner (SKVĚLÉ! / MEGA! / LEGENDA!) */}
+        {comboBanner && (
+          <div
+            key={comboBanner.id}
+            aria-hidden="true"
+            className="animate-fever-banner pointer-events-none absolute top-4 left-1/2 z-40 flex items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 px-3.5 py-1 text-slate-950 shadow-[0_6px_24px_rgba(255,204,0,0.65)]"
+          >
+            <EmojiIcon symbol={comboBanner.combo >= 5 ? '⚡' : '🔥'} size="text-base" />
+            <span className="font-display text-sm font-bold tracking-wide">
+              {comboBanner.text}
+            </span>
+          </div>
+        )}
+
         {/* Floating +100 / Combo Score Popups */}
         <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
           {floatingScores.map((fs) => (
@@ -368,6 +443,23 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Compact Remaining Pairs Ribbon cleanly below board */}
+      {typeof remainingPairs === 'number' && remainingPairs > 0 && (
+        <div className="flex items-center gap-1.5 rounded-full border border-white/12 bg-black/28 px-3 py-0.5 text-[11px] font-bold text-white/80 tabular-nums shadow-inner">
+          <EmojiIcon symbol="🧩" size="text-xs" />
+          <span>
+            Zbývá <strong className="text-amber-300">{remainingPairs}</strong>{' '}
+            {remainingPairs === 1 ? 'pár' : remainingPairs <= 4 ? 'páry' : 'párů'}
+          </span>
+          {frozen && (
+            <span className="ml-1 inline-flex items-center gap-0.5 text-sky-300">
+              <EmojiIcon symbol="❄️" size="text-xs" />
+              Zmrazeno
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

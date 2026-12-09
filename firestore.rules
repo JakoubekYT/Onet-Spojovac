@@ -1,0 +1,168 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidDateOrEmpty(val) {
+      return val is string && val.size() <= 10 && val.matches('^(|\\d{4}-\\d{2}-\\d{2})$');
+    }
+
+    function isValidTheme(val) {
+      return val is string && val.size() <= 16 && val in ['animals', 'minions', 'capybara'];
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidUserProgress(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'bestScore',
+          'highestLevel',
+          'levelStars',
+          'coins',
+          'claimedChests',
+          'hintsLeft',
+          'shufflesLeft',
+          'freezesLeft',
+          'totalMatches',
+          'dailyStreak',
+          'lastPlayedDay',
+          'lastDailyClaimDay',
+          'theme',
+          'muted',
+          'sfxVolume',
+          'hapticsEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'bestScore',
+          'highestLevel',
+          'levelStars',
+          'coins',
+          'claimedChests',
+          'hintsLeft',
+          'shufflesLeft',
+          'freezesLeft',
+          'totalMatches',
+          'dailyStreak',
+          'lastPlayedDay',
+          'lastDailyClaimDay',
+          'theme',
+          'muted',
+          'sfxVolume',
+          'hapticsEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isIntInRange(data.bestScore, 0, 100000000)
+        && isIntInRange(data.highestLevel, 1, 100)
+        && data.levelStars is map
+        && data.levelStars.size() <= 100
+        && isIntInRange(data.coins, 0, 10000000)
+        && isIntInRange(data.claimedChests, 0, 1000)
+        && isIntInRange(data.hintsLeft, 0, 99)
+        && isIntInRange(data.shufflesLeft, 0, 99)
+        && isIntInRange(data.freezesLeft, 0, 99)
+        && isIntInRange(data.totalMatches, 0, 10000000)
+        && isIntInRange(data.dailyStreak, 1, 10000)
+        && isValidDateOrEmpty(data.lastPlayedDay)
+        && isValidDateOrEmpty(data.lastDailyClaimDay)
+        && isValidTheme(data.theme)
+        && data.muted is bool
+        && data.sfxVolume is number
+        && data.sfxVolume >= 0
+        && data.sfxVolume <= 1
+        && data.hapticsEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (Per-User Cloud Save Progress) ---
+    match /users/{userId} {
+      // Strictly single-owner read; collection listing is permanently disabled
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      // Create: verified owner, strict schema, server timestamps
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProgress(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Update: validation helper wraps entire update; action-based key allowlist; immutable uid & createdAt
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProgress(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: SyncProgressAndPreferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bestScore',
+            'highestLevel',
+            'levelStars',
+            'coins',
+            'claimedChests',
+            'hintsLeft',
+            'shufflesLeft',
+            'freezesLeft',
+            'totalMatches',
+            'dailyStreak',
+            'lastPlayedDay',
+            'lastDailyClaimDay',
+            'theme',
+            'muted',
+            'sfxVolume',
+            'hapticsEnabled',
+            'updatedAt'
+          ])
+        );
+
+      // Delete: verified owner can wipe their own cloud save
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+    }
+  }
+}
